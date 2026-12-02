@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Study Timer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Arial, sans-serif; background: #006a4e; background: radial-gradient(ellipse at center, #006a4e 0%, #005640 100%); color: #f4f7f5; padding: 28px 24px 36px; min-height: 100vh; }
+  h1 { font-size: 26px; margin-bottom: 18px; }
+  .tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .track { background: #f4f7f5; border: 2px solid #f4f7f5; color: #006a4e; border-radius: 10px; padding: 14px 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .track.selected { background: #f42a41; color: #ffffff; border-color: #f42a41; }
+  .track:disabled { opacity: .45; cursor: default; }
+  .track.wide { grid-column: 1 / -1; }
+  .panel { background: rgba(0, 70, 50, .18); border: 1px solid rgba(244, 247, 245, .32); border-radius: 14px; padding: 26px 18px 22px; text-align: center; margin-top: 14px; }
+  .current { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .time { width: 250px; height: 250px; margin: 14px auto 16px; display: flex; align-items: center; justify-content: center; background: #f42a41; border-radius: 50%; color: #ffffff; box-shadow: 0 12px 30px rgba(0, 45, 32, .22); font-size: 76px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 2px; line-height: 1; }
+  .time.done { background: #f4f7f5; color: #f42a41; animation: blink 0.5s steps(2, start) 24; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  .hint { color: #f4f7f5; margin: 10px 0 18px; font-size: 14px; }
+  .btns { display: flex; gap: 10px; justify-content: center; }
+  .btns button { flex: 1; max-width: 170px; padding: 14px 0; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #f4f7f5; background: transparent; color: #f4f7f5; cursor: pointer; }
+  .btns button.primary { background: #f42a41; border-color: #f42a41; color: #ffffff; }
+  .btns button:disabled { opacity: .45; cursor: default; }
+  h2 { font-size: 20px; margin: 26px 0 10px; }
+  .row { display: flex; justify-content: space-between; background: rgba(0, 70, 50, .18); border: 1px solid rgba(244, 247, 245, .32); border-radius: 10px; padding: 13px 16px; margin-bottom: 8px; font-size: 16px; color: #f4f7f5; }
+  .row b { font-size: 18px; }
+  @media (max-width: 420px) { .time { width: 210px; height: 210px; font-size: 64px; } .btns { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<h1>Study Timer</h1>
+<div class="tracks" id="tracks"></div>
+<div class="panel">
+  <div class="current" id="current">English Speaking</div>
+  <div class="time" id="time">30:00</div>
+  <div class="hint" id="hint">Choose a track, then press Start.</div>
+  <div class="btns">
+    <button class="primary" id="startBtn">Start</button>
+    <button id="pauseBtn" disabled>Pause</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+</div>
+<h2>Today's sessions</h2>
+<div id="counts"></div>
+<script>
+var TRACKS = ['English Speaking','French','HR Learning','AI Learning'];
+var DUR = 30 * 60;
+var state = { track: 'English Speaking', endAt: null, remaining: DUR, running: false, finished: false };
+try { var saved = JSON.parse(localStorage.getItem('studytimer-state-v5') || 'null'); if (saved && saved.track) state = saved; } catch(e) {}
+function todayKey() { var d = new Date(); return 'studytimer-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+function getCounts() { try { return JSON.parse(localStorage.getItem(todayKey()) || '{}'); } catch(e) { return {}; } }
+function setCounts(c) { localStorage.setItem(todayKey(), JSON.stringify(c)); }
+function saveState() { localStorage.setItem('studytimer-state-v5', JSON.stringify(state)); }
+function fmt(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s/60), r = s % 60; return (m<10?'0':'') + m + ':' + (r<10?'0':'') + r; }
+var alarmAudio = null;
+function getAlarmAudio() { if (!alarmAudio) { alarmAudio = new Audio('alarm.mp3'); alarmAudio.preload = 'auto'; } return alarmAudio; }
+function alarm() {
+  try {
+    var a = getAlarmAudio(); a.currentTime = 0;
+    var p = a.play();
+    if (p && p.catch) { p.catch(function() { chime(); }); }
+  } catch(e) { chime(); }
+}
+function stopAlarm() { try { if (alarmAudio) { alarmAudio.pause(); alarmAudio.currentTime = 0; } } catch(e) {} }
+function render() {
+  document.getElementById('current').textContent = state.track;
+  var left = state.running ? (state.endAt - Date.now())/1000 : state.remaining;
+  document.getElementById('time').textContent = fmt(left);
+  document.getElementById('time').classList.toggle('done', state.finished);
+  var t = document.getElementById('tracks'); t.innerHTML = '';
+  TRACKS.forEach(function(name, i) {
+    var b = document.createElement('button');
+    b.className = 'track' + (name === state.track ? ' selected' : '') + (TRACKS.length % 2 === 1 && i === TRACKS.length-1 ? ' wide' : '');
+    b.textContent = name; b.disabled = state.running;
+    b.onclick = function() { if (!state.running) { state.track = name; state.remaining = DUR; state.finished = false; saveState(); render(); } };
+    t.appendChild(b);
+  });
+  var c = getCounts(), box = document.getElementById('counts'); box.innerHTML = '';
+  TRACKS.forEach(function(name) {
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<span>' + name + '</span><b>' + (c[name] || 0) + '</b>';
+    box.appendChild(row);
+  });
+  document.getElementById('startBtn').disabled = state.running;
+  document.getElementById('pauseBtn').disabled = !state.running;
+  document.getElementById('hint').textContent = state.finished ? 'Session complete — counted below. Press Reset for the next one.' : (state.running ? 'Focusing… you can do it.' : 'Choose a track, then press Start.');
+}
+function chime() {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    var starts = [];
+    for (var r = 0; r < 3; r++) { for (var i = 0; i < 5; i++) { starts.push(r * 2.1 + i * 0.32); } }
+    starts.forEach(function(off) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = 1568;
+      o.connect(g); g.connect(ctx.destination);
+      var t = ctx.currentTime + off;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.8, t + 0.02);
+      g.gain.setValueAtTime(0.8, t + 0.18);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.start(t); o.stop(t + 0.25);
+    });
+  } catch(e) {}
+}
+function finish() {
+  if (state.finished) return;
+  state.finished = true; state.running = false; state.remaining = 0;
+  var c = getCounts(); c[state.track] = (c[state.track] || 0) + 1; setCounts(c);
+  saveState(); alarm(); render();
+}
+setInterval(function() {
+  if (state.running) { if (Date.now() >= state.endAt) finish(); else render(); }
+}, 250);
+document.getElementById('startBtn').onclick = function() {
+  stopAlarm();
+  if (state.finished) { state.remaining = DUR; state.finished = false; }
+  state.endAt = Date.now() + state.remaining * 1000; state.running = true; saveState(); render();
+};
+document.getElementById('pauseBtn').onclick = function() {
+  if (state.running) { state.remaining = Math.max(0, (state.endAt - Date.now())/1000); state.running = false; saveState(); render(); }
+};
+document.getElementById('resetBtn').onclick = function() {
+  stopAlarm();
+  state.running = false; state.remaining = DUR; state.finished = false; saveState(); render();
+};
+if (state.running && Date.now() >= state.endAt) finish();
+render();
+</script>
+</body>
+</html>
