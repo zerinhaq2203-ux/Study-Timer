@@ -6,8 +6,8 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --a1: #0a84ff;            /* accent 1 — set per track by JS */
-    --a2: #64d2ff;            /* accent 2 — set per track by JS */
+    --a1: #0a84ff;
+    --a2: #64d2ff;
     --glass: rgba(255,255,255,.08);
     --glass-strong: rgba(255,255,255,.13);
     --stroke: rgba(255,255,255,.16);
@@ -26,33 +26,54 @@
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
+  ::selection { background: var(--a1); color: #fff; }
 
-  /* ---------- Living aurora background (Apple Intelligence palette) ---------- */
-  .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #0b1030 0%, #05060f 55%); }
+  /* ---------- Animated background: aurora + sheen + grain + spotlight ---------- */
+  .aurora { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #0b1030 0%, #05060f 55%); }
   .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; will-change: transform; transition: background 1.2s var(--ease); }
-  .b1 { width: 420px; height: 420px; left: -120px; top: -140px; background: var(--a1); animation: drift1 26s ease-in-out infinite alternate; }
-  .b2 { width: 380px; height: 380px; right: -130px; top: 16%; background: var(--a2); opacity: .42; animation: drift2 32s ease-in-out infinite alternate; }
-  .b3 { width: 340px; height: 340px; left: 22%; bottom: -180px; background: #bf5af2; opacity: .30; animation: drift3 38s ease-in-out infinite alternate; }
-  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(70px,50px) scale(1.15); } }
-  @keyframes drift2 { from { transform: translate(0,0) scale(1.1); } to { transform: translate(-60px,70px) scale(.95); } }
-  @keyframes drift3 { from { transform: translate(0,0) scale(.95); } to { transform: translate(50px,-60px) scale(1.12); } }
+  .b1 { width: 460px; height: 460px; left: -130px; top: -150px; background: var(--a1); animation: drift1 26s ease-in-out infinite alternate; }
+  .b2 { width: 420px; height: 420px; right: -140px; top: 14%; background: var(--a2); opacity: .42; animation: drift2 32s ease-in-out infinite alternate; }
+  .b3 { width: 380px; height: 380px; left: 24%; bottom: -200px; background: #bf5af2; opacity: .30; animation: drift3 38s ease-in-out infinite alternate; }
+  .b4 { width: 300px; height: 300px; right: 18%; bottom: -160px; background: #ff6482; opacity: .20; animation: drift2 44s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(80px,55px) scale(1.16); } }
+  @keyframes drift2 { from { transform: translate(0,0) scale(1.1); } to { transform: translate(-65px,75px) scale(.94); } }
+  @keyframes drift3 { from { transform: translate(0,0) scale(.95); } to { transform: translate(55px,-65px) scale(1.13); } }
+  .sheen { position: fixed; inset: -60%; z-index: -1; pointer-events: none; opacity: .05;
+    background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, #fff 40deg, transparent 90deg, transparent 180deg, #fff 230deg, transparent 280deg);
+    animation: sheenSpin 60s linear infinite; }
+  @keyframes sheenSpin { to { transform: rotate(360deg); } }
+  .grain { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E"); }
+  .spotlight { position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: -1; pointer-events: none;
+    background: radial-gradient(circle, var(--a2) 0%, transparent 60%); opacity: .10; transition: transform .45s var(--ease), background 1.2s var(--ease); }
 
   /* ---------- Entrance ---------- */
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
   .rise { animation: rise .8s var(--ease) both; }
   .d1 { animation-delay: .05s; } .d2 { animation-delay: .14s; } .d3 { animation-delay: .23s; } .d4 { animation-delay: .32s; }
+  @keyframes dashIn { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
   /* ---------- Header ---------- */
-  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; padding: 0 2px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; padding: 0 2px; max-width: 1560px; margin-left: auto; margin-right: auto; }
   h1 { font-size: 24px; font-weight: 700; letter-spacing: -.4px; background: linear-gradient(90deg, #fff, rgba(255,255,255,.65)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .date { font-size: 13px; color: var(--muted); font-weight: 500; }
 
-  /* ---------- Glass surfaces ---------- */
+  /* ---------- Adaptive layout grid ---------- */
+  .layout { display: grid; gap: 20px; max-width: 1560px; margin: 0 auto;
+    grid-template-columns: 1fr;
+    grid-template-areas: 'hero' 'counts' 'week' 'diary'; }
+  .hero { grid-area: hero; } .countsSec { grid-area: counts; } .weekSec { grid-area: week; } .diarySec { grid-area: diary; }
+  .dash { grid-area: dash; display: none; }
+  body.medium .layout { grid-template-columns: 1.15fr .85fr; grid-template-areas: 'hero week' 'hero diary' 'counts counts'; align-items: start; }
+  body.wide .layout { grid-template-columns: minmax(430px, 540px) 1fr; grid-template-areas: 'hero dash' 'counts dash' 'week diary'; align-items: start; }
+  body.wide .dash { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; animation: dashIn .7s var(--ease) both; }
+
+  /* ---------- Glass ---------- */
   .glass {
     background: linear-gradient(160deg, var(--glass-strong), var(--glass) 55%);
     border: 1px solid var(--stroke);
     border-radius: 22px;
-    box-shadow: 0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.18);
+    box-shadow: 0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(255,255,255,.04);
     backdrop-filter: blur(26px) saturate(170%);
     -webkit-backdrop-filter: blur(26px) saturate(170%);
   }
@@ -80,28 +101,39 @@
   .panel { padding: 26px 20px 22px; text-align: center; }
   .current { font-size: 13px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; color: var(--muted); transition: color .5s var(--ease); }
   .ringwrap { position: relative; width: 264px; height: 264px; margin: 16px auto 10px; }
-  .ringwrap svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  body.wide .ringwrap { width: 302px; height: 302px; }
+  .ringwrap svg.ring { width: 100%; height: 100%; transform: rotate(-90deg); display: block; position: relative; z-index: 1; }
   .ring-bg { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 7; }
-  .ring-fg {
-    fill: none; stroke: url(#ringGrad); stroke-width: 7; stroke-linecap: round;
-    filter: drop-shadow(0 0 10px var(--a1));
-    transition: stroke-dashoffset .35s linear, filter 1s var(--ease);
-  }
-  .ringwrap::after { /* soft breathing halo while running */
-    content: ''; position: absolute; inset: 18px; border-radius: 50%;
+  .ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .35s linear; }
+  .halo { position: absolute; inset: -8px; border-radius: 50%; z-index: 0; opacity: 0; transition: opacity .9s var(--ease);
+    background: conic-gradient(from 0deg, transparent 0 60%, var(--a2) 82%, transparent 100%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+    animation: spin 12s linear infinite; }
+  body.running .halo { opacity: .9; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ringwrap::after { content: ''; position: absolute; inset: 18px; border-radius: 50%;
     background: radial-gradient(circle, var(--a1) 0%, transparent 65%);
-    opacity: 0; transition: opacity 1s var(--ease); z-index: -1;
-  }
+    opacity: 0; transition: opacity 1s var(--ease); z-index: -1; }
   body.running .ringwrap::after { opacity: .22; animation: breathe 3.6s ease-in-out infinite; }
   @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  .time {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  .time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2;
     font-size: 74px; font-weight: 650; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; line-height: 1;
-    text-shadow: 0 4px 30px rgba(0,0,0,.35);
-  }
+    text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+  body.wide .time { font-size: 86px; }
   .time.done { animation: softpulse 1.6s ease-in-out infinite; }
   @keyframes softpulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .72; transform: scale(.985); } }
-  .hint { color: var(--muted); margin: 8px 0 18px; font-size: 14px; min-height: 18px; transition: opacity .3s var(--ease); }
+  .hint { color: var(--muted); margin: 8px 0 18px; font-size: 14px; min-height: 18px; }
+
+  /* ---------- Breathing guide (medium/wide, on break) ---------- */
+  #breathGuide { display: none; align-items: center; justify-content: center; gap: 16px; margin: 2px 0 16px; }
+  body.onbreak.medium #breathGuide, body.onbreak.wide #breathGuide { display: flex; animation: rise .6s var(--ease) both; }
+  .breath { width: 72px; height: 72px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, var(--a2), var(--a1));
+    box-shadow: 0 0 34px -4px var(--a1), inset 0 2px 6px rgba(255,255,255,.45);
+    animation: breathCycle 8s ease-in-out infinite; }
+  @keyframes breathCycle { 0%,100% { transform: scale(.8); } 50% { transform: scale(1.1); } }
+  #breathLabel { font-size: 15px; font-weight: 600; color: var(--text); min-width: 92px; text-align: left; }
 
   /* ---------- Controls ---------- */
   .btns { display: flex; gap: 10px; justify-content: center; }
@@ -114,32 +146,28 @@
   }
   .btns button:hover { transform: translateY(-1px); background: var(--glass-strong); }
   .btns button:active { transform: scale(.96); }
-  .btns button.primary {
-    border-color: transparent; color: #fff;
+  .btns button.primary { border-color: transparent; color: #fff;
     background: linear-gradient(120deg, var(--a1), var(--a2));
-    box-shadow: 0 10px 26px -8px var(--a1), inset 0 1px 0 rgba(255,255,255,.35);
-  }
+    box-shadow: 0 10px 26px -8px var(--a1), inset 0 1px 0 rgba(255,255,255,.35); }
   .btns button:disabled { opacity: .35; cursor: default; transform: none; }
 
   /* ---------- Reflection + note ---------- */
-  .question {
-    margin-top: 18px; border-radius: 16px; padding: 13px 16px; font-size: 14.5px; font-style: italic; line-height: 1.45;
+  .question { margin-top: 18px; border-radius: 16px; padding: 13px 16px; font-size: 14.5px; font-style: italic; line-height: 1.45;
     background: rgba(255,255,255,.06); border: 1px solid var(--stroke); color: rgba(245,247,250,.92);
-    animation: rise .6s var(--ease) both;
-  }
+    animation: rise .6s var(--ease) both; }
   .notebox { margin-top: 16px; animation: rise .6s var(--ease) both; }
-  .noteq { font-size: 14px; font-weight: 650; margin-bottom: 9px; color: var(--text); }
-  .notebox input {
-    width: 100%; padding: 12px 14px; border-radius: 14px; font-size: 15px; color: var(--text);
+  .noteq { font-size: 14px; font-weight: 650; margin-bottom: 9px; }
+  .notebox input { width: 100%; padding: 12px 14px; border-radius: 14px; font-size: 15px; color: var(--text);
     border: 1px solid var(--stroke); background: rgba(255,255,255,.07); outline: none;
-    transition: border-color .3s var(--ease), box-shadow .3s var(--ease);
-  }
+    transition: border-color .3s var(--ease), box-shadow .3s var(--ease); }
   .notebox input::placeholder { color: rgba(235,240,248,.35); }
   .notebox input:focus { border-color: var(--a2); box-shadow: 0 0 0 4px rgba(255,255,255,.06), 0 0 22px -6px var(--a1); }
   .notebox .btns { margin-top: 10px; }
 
   /* ---------- Lists ---------- */
-  h2 { font-size: 12.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 26px 2px 10px; }
+  h2 { font-size: 12.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 4px 2px 10px; }
+  section { margin-top: 6px; }
+  .hero section, .panel { margin-top: 0; }
   .list { padding: 8px 10px; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 10px; font-size: 15px; border-radius: 12px; }
   .row + .row { border-top: 1px solid rgba(255,255,255,.06); }
@@ -147,70 +175,162 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: 0 0 8px currentColor; }
   .row b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.09); margin: 2px 10px 9px; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--a1), var(--a2)); }
+  .bar i { display: block; height: 100%; border-radius: 4px; }
   .row.small { font-size: 13.5px; color: rgba(245,247,250,.88); }
   .row.small b { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .row.small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.compact #diary .row.small:nth-child(n+8) { display: none; }
+  body.medium #diary .row.small:nth-child(n+11) { display: none; }
+
+  /* ---------- Dashboard modules (wide) ---------- */
+  .mod { padding: 18px; }
+  .mod h3 { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .mod.span2 { grid-column: 1 / -1; }
+  .goalwrap { display: flex; align-items: center; gap: 16px; }
+  .goalring { position: relative; width: 92px; height: 92px; flex: none; }
+  .goalring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  .goalring .gr-bg { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 8; }
+  .goalring .gr-fg { fill: none; stroke: url(#ringGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .6s var(--ease); }
+  .goalnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .goaltext { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .goaltext b { color: var(--text); font-size: 15px; }
+  .stepper { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .stepper button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--stroke); background: var(--glass); color: var(--text);
+    font-size: 17px; font-weight: 650; cursor: pointer; transition: all .3s var(--spring); line-height: 1; }
+  .stepper button:hover { background: var(--glass-strong); } .stepper button:active { transform: scale(.92); }
+  .stepper .gv { font-size: 15px; font-weight: 700; min-width: 20px; text-align: center; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 12px 14px; }
+  .stat .v { font-size: 25px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 10.5px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .chart { display: flex; align-items: flex-end; gap: 8px; height: 118px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .bar-val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 78px; width: 100%; display: flex; align-items: flex-end; background: rgba(255,255,255,.045); border-radius: 9px; overflow: hidden; }
+  .bar-fill { width: 100%; border-radius: 9px; background: linear-gradient(180deg, var(--a2), var(--a1)); min-height: 3px; transition: height .8s var(--ease); }
+  .bar-col.today .bar-fill { box-shadow: 0 0 16px -2px var(--a1); }
+  .bar-day { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .6px; }
+  .bar-col.today .bar-day { color: var(--text); }
+  .heat { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3.5px; justify-content: space-between; }
+  .cell { width: 11px; height: 11px; border-radius: 3.5px; background: rgba(255,255,255,.06); }
+  .cell.future { opacity: 0; }
+  .heatlegend { display: flex; align-items: center; gap: 5px; justify-content: flex-end; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .heatlegend .cell { width: 9px; height: 9px; border-radius: 3px; }
 
   @media (max-width: 420px) { .ringwrap { width: 224px; height: 224px; } .time { font-size: 62px; } .btns { flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) {
-    .blob, .time.done, body.running .ringwrap::after { animation: none !important; }
+    .blob, .sheen, .halo, .time.done, .breath, body.running .ringwrap::after { animation: none !important; }
     .rise { animation-duration: .01s; }
     * { transition-duration: .01s !important; }
   }
 </style>
 </head>
-<body>
-<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<body class="compact">
+<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="sheen"></div>
+<div class="spotlight" id="spotlight"></div>
+<div class="grain"></div>
 
 <header class="rise d1">
   <h1>Study Timer</h1>
   <div class="date" id="dateLine"></div>
 </header>
 
-<div class="tracks rise d2" id="tracks"></div>
-
-<div class="panel glass rise d3">
-  <div class="current" id="current">English Speaking</div>
-  <div class="ringwrap">
-    <svg viewBox="0 0 264 264" aria-hidden="true">
-      <defs>
-        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" id="gradStop1" stop-color="#0a84ff"/>
-          <stop offset="100%" id="gradStop2" stop-color="#64d2ff"/>
-        </linearGradient>
-      </defs>
-      <circle class="ring-bg" cx="132" cy="132" r="122"></circle>
-      <circle class="ring-fg" id="ringFg" cx="132" cy="132" r="122"></circle>
-    </svg>
-    <div class="time" id="time">30:00</div>
-  </div>
-  <div class="hint" id="hint">Choose a track, then press Start.</div>
-  <div class="btns">
-    <button class="primary" id="startBtn">Start</button>
-    <button id="pauseBtn" disabled>Pause</button>
-    <button id="resetBtn">Reset</button>
-  </div>
-  <div class="question" id="question" style="display:none"></div>
-  <div class="notebox" id="noteBox" style="display:none">
-    <div class="noteq">What did you study? One line is enough.</div>
-    <input id="noteInput" type="text" placeholder="e.g. OHSA section 25 duties">
-    <div class="btns">
-      <button class="primary" id="noteSave">Save note</button>
-      <button id="noteSkip">Skip</button>
+<div class="layout">
+  <div class="hero">
+    <div class="tracks rise d2" id="tracks"></div>
+    <div class="panel glass rise d3">
+      <div class="current" id="current">English Speaking</div>
+      <div class="ringwrap">
+        <div class="halo"></div>
+        <svg class="ring" viewBox="0 0 264 264" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" id="gradStop1" stop-color="#0a84ff"/>
+              <stop offset="100%" id="gradStop2" stop-color="#64d2ff"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="132" cy="132" r="122"></circle>
+          <circle class="ring-fg" id="ringFg" cx="132" cy="132" r="122"></circle>
+        </svg>
+        <div class="time" id="time">30:00</div>
+      </div>
+      <div class="hint" id="hint">Choose a track, then press Start.</div>
+      <div id="breathGuide"><div class="breath"></div><div id="breathLabel">Breathe in</div></div>
+      <div class="btns">
+        <button class="primary" id="startBtn">Start</button>
+        <button id="pauseBtn" disabled>Pause</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+      <div class="question" id="question" style="display:none"></div>
+      <div class="notebox" id="noteBox" style="display:none">
+        <div class="noteq">What did you study? One line is enough.</div>
+        <input id="noteInput" type="text" placeholder="e.g. OHSA section 25 duties">
+        <div class="btns">
+          <button class="primary" id="noteSave">Save note</button>
+          <button id="noteSkip">Skip</button>
+        </div>
+      </div>
+      <div class="btns" id="breakRow" style="display:none; margin-top:12px;">
+        <button id="breakBtn">Start 5-min break</button>
+      </div>
     </div>
   </div>
-  <div class="btns" id="breakRow" style="display:none; margin-top:12px;">
-    <button id="breakBtn">Start 5-min break</button>
-  </div>
-</div>
 
-<h2 class="rise d4">Today's sessions</h2>
-<div class="list glass rise d4" id="counts"></div>
-<h2 class="rise d4">This week</h2>
-<div class="list glass rise d4" id="week"></div>
-<h2 class="rise d4">Study diary</h2>
-<div class="list glass rise d4" id="diary"></div>
+  <aside class="dash" id="dash">
+    <div class="mod glass">
+      <h3>Daily goal</h3>
+      <div class="goalwrap">
+        <div class="goalring">
+          <svg viewBox="0 0 92 92" aria-hidden="true">
+            <circle class="gr-bg" cx="46" cy="46" r="40"></circle>
+            <circle class="gr-fg" id="goalRingFg" cx="46" cy="46" r="40"></circle>
+          </svg>
+          <div class="goalnum" id="goalNum">0/4</div>
+        </div>
+        <div>
+          <div class="goaltext" id="goalText"><b>Sessions today</b><br>Set a target and watch the ring fill.</div>
+          <div class="stepper">
+            <button id="goalMinus" aria-label="Decrease goal">−</button>
+            <span class="gv" id="goalVal">4</span>
+            <button id="goalPlus" aria-label="Increase goal">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mod glass">
+      <h3>Your progress</h3>
+      <div class="stats">
+        <div class="stat"><div class="v" id="statSessions">0</div><div class="k">Sessions</div></div>
+        <div class="stat"><div class="v" id="statHours">0</div><div class="k">Hours studied</div></div>
+        <div class="stat"><div class="v" id="statStreak">0</div><div class="k">Day streak</div></div>
+        <div class="stat"><div class="v" id="statBest">0</div><div class="k">Best day</div></div>
+      </div>
+    </div>
+    <div class="mod glass span2">
+      <h3>Last 7 days</h3>
+      <div class="chart" id="chart"></div>
+    </div>
+    <div class="mod glass span2">
+      <h3>Last 12 weeks</h3>
+      <div class="heat" id="heatmap"></div>
+      <div class="heatlegend">Less <span class="cell" data-lvl="0"></span><span class="cell" data-lvl="1"></span><span class="cell" data-lvl="2"></span><span class="cell" data-lvl="3"></span><span class="cell" data-lvl="4"></span> More</div>
+    </div>
+  </aside>
+
+  <section class="countsSec rise d4">
+    <h2>Today's sessions</h2>
+    <div class="list glass" id="counts"></div>
+  </section>
+  <section class="weekSec rise d4">
+    <h2>This week</h2>
+    <div class="list glass" id="week"></div>
+  </section>
+  <section class="diarySec rise d4">
+    <h2>Study diary</h2>
+    <div class="list glass" id="diary"></div>
+  </section>
+</div>
 
 <script>
 var TRACKS = ['English Speaking','French','HR Learning','AI Learning'];
@@ -271,6 +391,140 @@ function alarm() {
   } catch(e) { chime(); }
 }
 function stopAlarm() { try { if (alarmAudio) { alarmAudio.pause(); alarmAudio.currentTime = 0; } } catch(e) {} }
+
+/* ---------- Dashboard data (read-only scans of existing day records) ---------- */
+function dayTotal(c) { var t = 0; for (var k in c) t += (c[k] || 0); return t; }
+function scanDays() {
+  var out = {};
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    if (k && /^studytimer-\d+-\d+-\d+$/.test(k)) {
+      try { out[k] = JSON.parse(localStorage.getItem(k) || '{}'); } catch(e) { out[k] = {}; }
+    }
+  }
+  return out;
+}
+function getGoal() { var g = parseInt(localStorage.getItem('studytimer-goal') || '4', 10); if (isNaN(g)) g = 4; return Math.max(1, Math.min(12, g)); }
+function setGoal(g) { localStorage.setItem('studytimer-goal', String(Math.max(1, Math.min(12, g)))); }
+function hexToRgba(hex, a) {
+  var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+function animateVal(el, to, format) {
+  if (!el) return;
+  var from = (el._v === undefined) ? 0 : el._v;
+  el._v = to;
+  if (from === to) { el.textContent = format(to); return; }
+  var t0 = performance.now();
+  function step(t) {
+    var p = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = format(from + (to - from) * e);
+    if (p < 1 && el._v === to) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+var dashSig = null;
+function renderDash(accent) {
+  if (!document.body.classList.contains('wide')) { dashSig = null; return; }
+  var days = scanDays();
+  var totalSessions = 0, bestN = 0, bestLabel = '';
+  for (var k in days) {
+    var t = dayTotal(days[k]);
+    totalSessions += t;
+    if (t > bestN) {
+      bestN = t;
+      var p = k.split('-');
+      var bd = new Date(+p[1], +p[2] - 1, +p[3]);
+      bestLabel = bd.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    }
+  }
+  var streak = 0;
+  var cursor = new Date();
+  if (dayTotal(getCounts()) === 0) cursor.setDate(cursor.getDate() - 1);
+  while (dayTotal(getCountsFor(cursor)) > 0) { streak++; cursor.setDate(cursor.getDate() - 1); }
+  var goal = getGoal();
+  var todayTotal = dayTotal(getCounts());
+  var last7 = [], last84 = [];
+  var d7 = new Date();
+  for (var i = 6; i >= 0; i--) { var dd = new Date(d7.getFullYear(), d7.getMonth(), d7.getDate() - i); last7.push(dayTotal(getCountsFor(dd))); }
+  var nowD = new Date(); var dow = (nowD.getDay() + 6) % 7;
+  var startD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() - dow - 77);
+  for (var j = 0; j < 84; j++) { var hd = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + j); last84.push(dayTotal(getCountsFor(hd))); }
+  var sig = [totalSessions, streak, bestN, bestLabel, goal, todayTotal, last7.join(','), last84.join(','), accent[0]].join('|');
+  if (sig === dashSig) return;
+  dashSig = sig;
+  animateVal(document.getElementById('statSessions'), totalSessions, function(v) { return String(Math.round(v)); });
+  animateVal(document.getElementById('statHours'), totalSessions * DUR / 3600, function(v) { return (Math.round(v * 10) / 10).toString(); });
+  animateVal(document.getElementById('statStreak'), streak, function(v) { return String(Math.round(v)); });
+  var bestEl = document.getElementById('statBest');
+  bestEl.textContent = String(bestN);
+  bestEl._v = bestN;
+  bestEl.parentElement.querySelector('.k').textContent = bestLabel ? ('Best day · ' + bestLabel) : 'Best day';
+  var GC = 2 * Math.PI * 40;
+  var gring = document.getElementById('goalRingFg');
+  gring.style.strokeDasharray = GC;
+  gring.style.strokeDashoffset = GC * (1 - Math.min(1, goal ? todayTotal / goal : 0));
+  document.getElementById('goalNum').textContent = todayTotal + '/' + goal;
+  document.getElementById('goalVal').textContent = String(goal);
+  document.getElementById('goalText').innerHTML = todayTotal >= goal
+    ? '<b>Goal reached — amazing.</b><br>Anything more today is a bonus.'
+    : '<b>' + todayTotal + ' of ' + goal + ' sessions done</b><br>' + (goal - todayTotal) + ' to go — you\'ve got this.';
+  var chart = document.getElementById('chart'); chart.innerHTML = '';
+  var maxV = Math.max.apply(null, last7.concat([1]));
+  var dayNames = ['M','T','W','T','F','S','S'];
+  last7.forEach(function(v, idx) {
+    var d = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() - (6 - idx));
+    var col = document.createElement('div');
+    col.className = 'bar-col' + (idx === 6 ? ' today' : '');
+    col.innerHTML = '<div class="bar-val">' + (v || '') + '</div><div class="bar-track"><div class="bar-fill" style="height:' + Math.round(v / maxV * 100) + '%"></div></div><div class="bar-day">' + dayNames[(d.getDay() + 6) % 7] + '</div>';
+    chart.appendChild(col);
+  });
+  var heat = document.getElementById('heatmap'); heat.innerHTML = '';
+  last84.forEach(function(v, idx) {
+    var cell = document.createElement('div');
+    var cellDate = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + idx);
+    var future = cellDate > nowD;
+    var lvl = v === 0 ? 0 : (v <= 2 ? 1 : (v <= 4 ? 2 : (v <= 6 ? 3 : 4)));
+    cell.className = 'cell' + (future ? ' future' : '');
+    if (lvl > 0) {
+      cell.style.background = hexToRgba(accent[0], [0, .30, .52, .76, 1][lvl]);
+      if (lvl === 4) cell.style.boxShadow = '0 0 7px ' + hexToRgba(accent[0], .8);
+    }
+    cell.title = cellDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + ' — ' + v + ' session' + (v === 1 ? '' : 's');
+    heat.appendChild(cell);
+  });
+  document.querySelectorAll('.heatlegend .cell').forEach(function(c) {
+    var lvl = +(c.getAttribute('data-lvl') || 0);
+    c.style.background = lvl === 0 ? 'rgba(255,255,255,.06)' : hexToRgba(accent[0], [0, .30, .52, .76, 1][lvl]);
+  });
+}
+
+/* ---------- Layout modes ---------- */
+function setLayout() {
+  var w = window.innerWidth;
+  var mode = w >= 1100 ? 'wide' : (w >= 760 ? 'medium' : 'compact');
+  if (!document.body.classList.contains(mode)) {
+    document.body.classList.remove('compact', 'medium', 'wide');
+    document.body.classList.add(mode);
+  }
+  render();
+}
+var resizeTimer = null;
+window.addEventListener('resize', function() { clearTimeout(resizeTimer); resizeTimer = setTimeout(setLayout, 120); });
+
+/* ---------- Cursor spotlight ---------- */
+var spotPending = false;
+document.addEventListener('mousemove', function(e) {
+  if (spotPending) return;
+  spotPending = true;
+  var x = e.clientX, y = e.clientY;
+  requestAnimationFrame(function() {
+    var s = document.getElementById('spotlight');
+    if (s) s.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    spotPending = false;
+  });
+});
+
 var RING_C = 2 * Math.PI * 122;
 function render() {
   var onBreak = !!state.breakEndAt;
@@ -281,6 +535,7 @@ function render() {
   if (gs1) gs1.setAttribute('stop-color', accent[0]);
   if (gs2) gs2.setAttribute('stop-color', accent[1]);
   document.body.classList.toggle('running', state.running && !onBreak);
+  document.body.classList.toggle('onbreak', onBreak);
   document.getElementById('dateLine').textContent = new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
   document.getElementById('current').textContent = onBreak ? 'Break time' : state.track;
   var left = onBreak ? (state.breakEndAt - Date.now())/1000 : (state.running ? (state.endAt - Date.now())/1000 : state.remaining);
@@ -291,6 +546,11 @@ function render() {
   var ring = document.getElementById('ringFg');
   ring.style.strokeDasharray = RING_C;
   ring.style.strokeDashoffset = RING_C * (1 - frac);
+  ring.style.filter = 'drop-shadow(0 0 ' + (8 + Math.round((1 - frac) * 18)) + 'px ' + accent[0] + ')';
+  if (onBreak) {
+    var ph = (Date.now() / 1000) % 8;
+    document.getElementById('breathLabel').textContent = ph < 4 ? 'Breathe in' : 'Breathe out';
+  }
   var t = document.getElementById('tracks'); t.innerHTML = '';
   TRACKS.forEach(function(name, i) {
     var b = document.createElement('button');
@@ -323,7 +583,7 @@ function render() {
     empty.innerHTML = '<span>No notes yet — your first finished session will ask.</span>';
     dbox.appendChild(empty);
   } else {
-    notes.slice(-7).reverse().forEach(function(n) {
+    notes.slice(-20).reverse().forEach(function(n) {
       var row = document.createElement('div'); row.className = 'row small';
       row.innerHTML = '<span>' + esc(n.text) + '</span><b>' + esc(n.track) + ' · ' + esc(n.d) + '</b>';
       dbox.appendChild(row);
@@ -336,6 +596,7 @@ function render() {
   document.getElementById('startBtn').disabled = state.running || onBreak;
   document.getElementById('pauseBtn').disabled = !state.running;
   document.getElementById('hint').textContent = flashMsg ? flashMsg : (onBreak ? 'On break — relax, stretch, drink some water.' : (state.finished ? 'Session complete — counted below. Press Reset for the next one.' : (state.running ? 'Focusing… you can do it.' : 'Choose a track, then press Start.')));
+  renderDash(accent);
 }
 function chime() {
   try {
@@ -397,8 +658,11 @@ document.getElementById('noteSkip').onclick = function() {
   document.getElementById('noteInput').value = '';
   state.noted = true; saveState(); render();
 };
+document.getElementById('goalMinus').onclick = function() { setGoal(getGoal() - 1); dashSig = null; render(); };
+document.getElementById('goalPlus').onclick = function() { setGoal(getGoal() + 1); dashSig = null; render(); };
 if (state.breakEndAt && Date.now() >= state.breakEndAt) { state.breakEndAt = null; saveState(); }
 if (state.running && Date.now() >= state.endAt) finish();
+setLayout();
 render();
 </script>
 </body>
