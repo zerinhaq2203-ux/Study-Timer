@@ -22,9 +22,15 @@
   .btns button { flex: 1; max-width: 170px; padding: 14px 0; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #f4f7f5; background: transparent; color: #f4f7f5; cursor: pointer; }
   .btns button.primary { background: #f42a41; border-color: #f42a41; color: #ffffff; }
   .btns button:disabled { opacity: .45; cursor: default; }
+  .question { margin-top: 16px; border: 1px solid rgba(244, 247, 245, .45); border-radius: 10px; padding: 12px 14px; font-size: 15px; font-style: italic; background: rgba(244, 247, 245, .08); }
+  .notebox { margin-top: 14px; }
+  .noteq { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .notebox input { width: 100%; padding: 12px; border-radius: 10px; border: 2px solid rgba(244, 247, 245, .5); background: rgba(244, 247, 245, .95); color: #005640; font-size: 15px; margin-bottom: 10px; }
   h2 { font-size: 20px; margin: 26px 0 10px; }
   .row { display: flex; justify-content: space-between; background: rgba(0, 70, 50, .18); border: 1px solid rgba(244, 247, 245, .32); border-radius: 10px; padding: 13px 16px; margin-bottom: 8px; font-size: 16px; color: #f4f7f5; }
   .row b { font-size: 18px; }
+  .row.small { font-size: 14px; }
+  .row.small b { font-size: 13px; opacity: .8; }
   @media (max-width: 420px) { .time { width: 210px; height: 210px; font-size: 64px; } .btns { flex-wrap: wrap; } }
 </style>
 </head>
@@ -40,17 +46,65 @@
     <button id="pauseBtn" disabled>Pause</button>
     <button id="resetBtn">Reset</button>
   </div>
+  <div class="question" id="question" style="display:none"></div>
+  <div class="notebox" id="noteBox" style="display:none">
+    <div class="noteq">What did you study? One line is enough.</div>
+    <input id="noteInput" type="text" placeholder="e.g. OHSA section 25 duties">
+    <div class="btns">
+      <button class="primary" id="noteSave">Save note</button>
+      <button id="noteSkip">Skip</button>
+    </div>
+  </div>
+  <div class="btns" id="breakRow" style="display:none; margin-top:10px;">
+    <button id="breakBtn">Start 5-min break</button>
+  </div>
 </div>
 <h2>Today's sessions</h2>
 <div id="counts"></div>
+<h2>This week</h2>
+<div id="week"></div>
+<h2>Study diary</h2>
+<div id="diary"></div>
 <script>
 var TRACKS = ['English Speaking','French','HR Learning','AI Learning'];
 var DUR = 30 * 60;
-var state = { track: 'English Speaking', endAt: null, remaining: DUR, running: false, finished: false };
+var BREAKDUR = 5 * 60;
+var QUESTIONS = [
+  'Say one thing from this session you want to remember tomorrow.',
+  'What was the hardest word or idea today? Say it out loud once.',
+  'Teach today\'s main point in one sentence, as if to a friend.',
+  'What is one question you still have from this session?',
+  'Say three key words from today\'s study, out loud.',
+  'What will you do first in the next session?',
+  'How focused were you, 1 to 5? Say why in one line.',
+  'Repeat the most useful sentence from today, out loud.'
+];
+var state = { track: 'English Speaking', endAt: null, remaining: DUR, running: false, finished: false, question: null, noted: false, breakEndAt: null };
 try { var saved = JSON.parse(localStorage.getItem('studytimer-state-v5') || 'null'); if (saved && saved.track) state = saved; } catch(e) {}
+if (state.question === undefined) state.question = null;
+if (state.noted === undefined) state.noted = false;
+if (state.breakEndAt === undefined) state.breakEndAt = null;
+var flashMsg = null;
 function todayKey() { var d = new Date(); return 'studytimer-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+function dateKeyFor(d) { return 'studytimer-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+function dateLabel() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
 function getCounts() { try { return JSON.parse(localStorage.getItem(todayKey()) || '{}'); } catch(e) { return {}; } }
+function getCountsFor(d) { try { return JSON.parse(localStorage.getItem(dateKeyFor(d)) || '{}'); } catch(e) { return {}; } }
 function setCounts(c) { localStorage.setItem(todayKey(), JSON.stringify(c)); }
+function weekCounts() {
+  var now = new Date(); var day = (now.getDay() + 6) % 7;
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+  var totals = {};
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    var c = getCountsFor(d);
+    for (var k in c) { totals[k] = (totals[k] || 0) + c[k]; }
+  }
+  return totals;
+}
+function getNotes() { try { return JSON.parse(localStorage.getItem('studytimer-notes') || '[]'); } catch(e) { return []; } }
+function setNotes(n) { localStorage.setItem('studytimer-notes', JSON.stringify(n.slice(-60))); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function saveState() { localStorage.setItem('studytimer-state-v5', JSON.stringify(state)); }
 function fmt(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s/60), r = s % 60; return (m<10?'0':'') + m + ':' + (r<10?'0':'') + r; }
 var alarmAudio = null;
@@ -64,16 +118,17 @@ function alarm() {
 }
 function stopAlarm() { try { if (alarmAudio) { alarmAudio.pause(); alarmAudio.currentTime = 0; } } catch(e) {} }
 function render() {
-  document.getElementById('current').textContent = state.track;
-  var left = state.running ? (state.endAt - Date.now())/1000 : state.remaining;
+  var onBreak = !!state.breakEndAt;
+  document.getElementById('current').textContent = onBreak ? 'Break time' : state.track;
+  var left = onBreak ? (state.breakEndAt - Date.now())/1000 : (state.running ? (state.endAt - Date.now())/1000 : state.remaining);
   document.getElementById('time').textContent = fmt(left);
-  document.getElementById('time').classList.toggle('done', state.finished);
+  document.getElementById('time').classList.toggle('done', state.finished && !onBreak);
   var t = document.getElementById('tracks'); t.innerHTML = '';
   TRACKS.forEach(function(name, i) {
     var b = document.createElement('button');
     b.className = 'track' + (name === state.track ? ' selected' : '') + (TRACKS.length % 2 === 1 && i === TRACKS.length-1 ? ' wide' : '');
-    b.textContent = name; b.disabled = state.running;
-    b.onclick = function() { if (!state.running) { state.track = name; state.remaining = DUR; state.finished = false; saveState(); render(); } };
+    b.textContent = name; b.disabled = state.running || onBreak;
+    b.onclick = function() { if (!state.running && !onBreak) { state.track = name; state.remaining = DUR; state.finished = false; state.question = null; state.noted = false; flashMsg = null; saveState(); render(); } };
     t.appendChild(b);
   });
   var c = getCounts(), box = document.getElementById('counts'); box.innerHTML = '';
@@ -82,9 +137,31 @@ function render() {
     row.innerHTML = '<span>' + name + '</span><b>' + (c[name] || 0) + '</b>';
     box.appendChild(row);
   });
-  document.getElementById('startBtn').disabled = state.running;
+  var w = weekCounts(), wbox = document.getElementById('week'); wbox.innerHTML = '';
+  TRACKS.forEach(function(name) {
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<span>' + name + '</span><b>' + (w[name] || 0) + '</b>';
+    wbox.appendChild(row);
+  });
+  var notes = getNotes(), dbox = document.getElementById('diary'); dbox.innerHTML = '';
+  if (!notes.length) {
+    var empty = document.createElement('div'); empty.className = 'row small';
+    empty.innerHTML = '<span>No notes yet — your first finished session will ask.</span>';
+    dbox.appendChild(empty);
+  } else {
+    notes.slice(-7).reverse().forEach(function(n) {
+      var row = document.createElement('div'); row.className = 'row small';
+      row.innerHTML = '<span>' + esc(n.text) + '</span><b>' + esc(n.track) + ' · ' + esc(n.d) + '</b>';
+      dbox.appendChild(row);
+    });
+  }
+  var q = document.getElementById('question');
+  if (state.finished && state.question && !onBreak) { q.style.display = 'block'; q.textContent = state.question; } else { q.style.display = 'none'; }
+  document.getElementById('noteBox').style.display = (state.finished && !state.noted && !onBreak) ? 'block' : 'none';
+  document.getElementById('breakRow').style.display = (state.finished && !onBreak) ? 'flex' : 'none';
+  document.getElementById('startBtn').disabled = state.running || onBreak;
   document.getElementById('pauseBtn').disabled = !state.running;
-  document.getElementById('hint').textContent = state.finished ? 'Session complete — counted below. Press Reset for the next one.' : (state.running ? 'Focusing… you can do it.' : 'Choose a track, then press Start.');
+  document.getElementById('hint').textContent = flashMsg ? flashMsg : (onBreak ? 'On break — relax, stretch, drink some water.' : (state.finished ? 'Session complete — counted below. Press Reset for the next one.' : (state.running ? 'Focusing… you can do it.' : 'Choose a track, then press Start.')));
 }
 function chime() {
   try {
@@ -108,24 +185,45 @@ function chime() {
 function finish() {
   if (state.finished) return;
   state.finished = true; state.running = false; state.remaining = 0;
+  state.question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  state.noted = false;
   var c = getCounts(); c[state.track] = (c[state.track] || 0) + 1; setCounts(c);
   saveState(); alarm(); render();
 }
 setInterval(function() {
-  if (state.running) { if (Date.now() >= state.endAt) finish(); else render(); }
+  if (state.breakEndAt) {
+    if (Date.now() >= state.breakEndAt) { state.breakEndAt = null; flashMsg = 'Break over — ready for the next session?'; saveState(); alarm(); render(); }
+    else render();
+  }
+  else if (state.running) { if (Date.now() >= state.endAt) finish(); else render(); }
 }, 250);
 document.getElementById('startBtn').onclick = function() {
-  stopAlarm();
-  if (state.finished) { state.remaining = DUR; state.finished = false; }
+  stopAlarm(); flashMsg = null;
+  if (state.finished) { state.remaining = DUR; state.finished = false; state.question = null; state.noted = false; }
   state.endAt = Date.now() + state.remaining * 1000; state.running = true; saveState(); render();
 };
 document.getElementById('pauseBtn').onclick = function() {
   if (state.running) { state.remaining = Math.max(0, (state.endAt - Date.now())/1000); state.running = false; saveState(); render(); }
 };
 document.getElementById('resetBtn').onclick = function() {
-  stopAlarm();
-  state.running = false; state.remaining = DUR; state.finished = false; saveState(); render();
+  stopAlarm(); flashMsg = null;
+  state.running = false; state.remaining = DUR; state.finished = false; state.question = null; state.noted = false; state.breakEndAt = null; saveState(); render();
 };
+document.getElementById('breakBtn').onclick = function() {
+  stopAlarm(); flashMsg = null;
+  state.breakEndAt = Date.now() + BREAKDUR * 1000; saveState(); render();
+};
+document.getElementById('noteSave').onclick = function() {
+  var v = document.getElementById('noteInput').value.trim();
+  if (v) { var n = getNotes(); n.push({ d: dateLabel(), track: state.track, text: v }); setNotes(n); }
+  document.getElementById('noteInput').value = '';
+  state.noted = true; saveState(); render();
+};
+document.getElementById('noteSkip').onclick = function() {
+  document.getElementById('noteInput').value = '';
+  state.noted = true; saveState(); render();
+};
+if (state.breakEndAt && Date.now() >= state.breakEndAt) { state.breakEndAt = null; saveState(); }
 if (state.running && Date.now() >= state.endAt) finish();
 render();
 </script>
